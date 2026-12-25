@@ -156,7 +156,7 @@ button,input{font:inherit;color:inherit}
     <button type="button" data-role="digital" aria-pressed="false">נציג דיגיטל</button>
   </div>
 
-  <div class="demo" id="demoChip">מוצגים נתוני דוגמה. הזינו את הנתונים שלכם</div>
+  <div class="demo" id="demoChip" hidden>מוצגים נתוני דוגמה. הזינו את הנתונים שלכם</div>
 
   <div class="grid">
     <div class="col">
@@ -166,21 +166,21 @@ button,input{font:inherit;color:inherit}
         <div class="fields">
           <div class="field">
             <label for="gross">שעות ברוטו</label>
-            <input class="in" id="gross" inputmode="decimal" placeholder="150" autocomplete="off">
+            <input class="in" id="gross" inputmode="decimal" autocomplete="off">
             <span class="hint">לתנאי הסף: 110 שעות</span>
           </div>
           <div class="field">
             <label for="net">שעות נטו</label>
-            <input class="in" id="net" inputmode="decimal" placeholder="142" autocomplete="off">
+            <input class="in" id="net" inputmode="decimal" autocomplete="off">
             <span class="hint">לתמריץ הנוכחות</span>
           </div>
           <div class="field">
             <label for="sched">משמרות בשיבוץ</label>
-            <input class="in" id="sched" inputmode="numeric" placeholder="20" autocomplete="off">
+            <input class="in" id="sched" inputmode="numeric" autocomplete="off">
           </div>
           <div class="field">
             <label for="done">משמרות שנכחתי</label>
-            <input class="in" id="done" inputmode="numeric" placeholder="20" autocomplete="off">
+            <input class="in" id="done" inputmode="numeric" autocomplete="off">
             <span class="hint">כולל שישי</span>
           </div>
           <div class="field full">
@@ -206,15 +206,15 @@ button,input{font:inherit;color:inherit}
         <div class="metrics" data-panel="service">
           <div class="metric" id="row-sprod">
             <div><div class="m-name">הספק טלפוני</div><div class="m-tiers"><span class="chip" data-t="6">6 ומעלה · ₪100</span><span class="chip" data-t="7">7 ומעלה · ₪200</span></div></div>
-            <input class="in" id="sprod" inputmode="decimal" placeholder="7" aria-label="הספק טלפוני" autocomplete="off">
+            <input class="in" id="sprod" inputmode="decimal" aria-label="הספק טלפוני" autocomplete="off">
           </div>
           <div class="metric" id="row-ssurv">
             <div><div class="m-name">ציון סקרים</div><div class="m-tiers"><span class="chip" data-t="80">80 ומעלה · ₪200</span></div></div>
-            <input class="in" id="ssurv" inputmode="decimal" placeholder="80" aria-label="ציון סקרים" autocomplete="off">
+            <input class="in" id="ssurv" inputmode="decimal" aria-label="ציון סקרים" autocomplete="off">
           </div>
           <div class="metric" id="row-credit">
             <div><div class="m-name">זיכוי לקנייה הבאה (%)</div><div class="m-tiers"><span class="chip" data-t="27">27% ומעלה · ₪100</span></div></div>
-            <input class="in" id="credit" inputmode="decimal" placeholder="27" aria-label="אחוז זיכוי לקנייה הבאה" autocomplete="off">
+            <input class="in" id="credit" inputmode="decimal" aria-label="אחוז זיכוי לקנייה הבאה" autocomplete="off">
             <div class="m-note">27% הוא היעד, ומומלץ לעבור אותו.</div>
           </div>
         </div>
@@ -231,15 +231,15 @@ button,input{font:inherit;color:inherit}
           </div>
           <div class="metric" id="row-dprod">
             <div><div class="m-name">הספק התכתבות</div><div class="m-tiers"><span class="chip" data-t="7">7 ומעלה · ₪100</span><span class="chip" data-t="7.5">7.5 ומעלה · ₪200</span></div></div>
-            <input class="in" id="dprod" inputmode="decimal" placeholder="7.5" aria-label="הספק התכתבות" autocomplete="off">
+            <input class="in" id="dprod" inputmode="decimal" aria-label="הספק התכתבות" autocomplete="off">
           </div>
           <div class="metric" id="row-dsurv">
             <div><div class="m-name">ציון סקרים</div><div class="m-tiers"><span class="chip" data-t="80">80 ומעלה · ₪200</span></div></div>
-            <input class="in" id="dsurv" inputmode="decimal" placeholder="80" aria-label="ציון סקרים" autocomplete="off">
+            <input class="in" id="dsurv" inputmode="decimal" aria-label="ציון סקרים" autocomplete="off">
           </div>
           <div class="metric" id="row-doc">
             <div><div class="m-name">אחוז תיעוד (%)</div><div class="m-tiers"><span class="chip" data-t="90">90% ומעלה · ₪100</span></div></div>
-            <input class="in" id="doc" inputmode="decimal" placeholder="90" aria-label="אחוז תיעוד" autocomplete="off">
+            <input class="in" id="doc" inputmode="decimal" aria-label="אחוז תיעוד" autocomplete="off">
           </div>
         </div>
       </section>
@@ -248,7 +248,7 @@ button,input{font:inherit;color:inherit}
         <div class="card-h"><h2 id="h3a"><span class="step">3</span>משמרות חניכה</h2><small>₪10 למשמרת</small></div>
         <div class="stepper">
           <button type="button" data-d="1" aria-label="הוסף משמרת חניכה">+</button>
-          <input class="in" id="mentor" inputmode="numeric" placeholder="0" aria-label="כמות משמרות חניכה" autocomplete="off">
+          <input class="in" id="mentor" inputmode="numeric" aria-label="כמות משמרות חניכה" autocomplete="off">
           <button type="button" data-d="-1" aria-label="הפחת משמרת חניכה">−</button>
         </div>
       </section>
@@ -450,7 +450,7 @@ function compute(role, late, v){
     else {
       let saved = "service";
       try { saved = localStorage.getItem("shufersal-role") || "service"; } catch (e) {}
-      fill(DEMO); setRole(saved); setLate(0); setDemo(true);
+      fill({}); setRole(saved); setLate(0); setDemo(false);
     }
     render();
   }
