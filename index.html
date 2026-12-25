@@ -162,11 +162,11 @@ button,input{font:inherit;color:inherit}
     <div class="col">
 
       <section class="card" aria-labelledby="h1a">
-        <div class="card-h"><h2 id="h1a"><span class="step">1</span>שעות ונוכחות</h2><small>תשלום לפי שעות נטו</small></div>
+        <div class="card-h"><h2 id="h1a"><span class="step">1</span>שעות ונוכחות</h2><small>תשלום לפי שעות ברוטו</small></div>
         <div class="fields">
           <div class="field" style="grid-column:1/-1">
-            <label for="net">שעות נטו</label>
-            <input class="in" id="net" inputmode="decimal" autocomplete="off">
+            <label for="gross">שעות ברוטו</label>
+            <input class="in" id="gross" inputmode="decimal" autocomplete="off">
             <span class="hint">לתמריץ הנוכחות. תנאי סף לביצועים: 110 שעות</span>
           </div>
           <div class="field">
@@ -196,7 +196,7 @@ button,input{font:inherit;color:inherit}
       </section>
 
       <section class="card" aria-labelledby="h2a">
-        <div class="card-h"><h2 id="h2a"><span class="step">2</span>מדדי ביצוע</h2><small>מ-110 שעות נטו ומעלה</small></div>
+        <div class="card-h"><h2 id="h2a"><span class="step">2</span>מדדי ביצוע</h2><small>מ-110 שעות ברוטו ומעלה</small></div>
 
         <div class="metrics" data-panel="service">
           <div class="metric" id="row-sprod">
@@ -300,11 +300,11 @@ function num(v){
   return isFinite(n) && n >= 0 ? n : NaN;
 }
 function compute(role, late, v){
-  const net = num(v.net), sched = num(v.sched), done = num(v.done);
+  const gross = num(v.gross), sched = num(v.sched), done = num(v.done);
   const att = sched > 0 && !isNaN(done) ? Math.min(1, done / sched) : NaN;
   const attRate = isNaN(att) ? 0 : att >= 1 - 1e-9 ? CFG.attFull : att >= 0.95 - 1e-9 ? CFG.att95 : 0;
-  const attPay = isNaN(net) ? 0 : attRate * net;
-  const eligible = !isNaN(net) && net >= CFG.minHours;
+  const attPay = isNaN(gross) ? 0 : attRate * gross;
+  const eligible = !isNaN(gross) && gross >= CFG.minHours;
   const rm = num(v.rmin), rs = num(v.rsec);
   const resp = isNaN(rm) && isNaN(rs) ? NaN : (rm || 0) * 60 + (rs || 0);
   const rows = CFG[role].map(m => {
@@ -314,7 +314,7 @@ function compute(role, late, v){
     if (isNaN(val)) why = "לא הוזן";
     else if (!tier) why = "מתחת ליעד";
     if (tier && m.needsResp && !(resp <= CFG.maxRespSec + 1e-9)) { pay = 0; why = isNaN(resp) ? "חסר זמן מענה" : "זמן מענה מעל 8:00"; }
-    if (!eligible) { pay = 0; why = isNaN(net) ? "חסרות שעות נטו" : "פחות מ-110 שעות נטו"; }
+    if (!eligible) { pay = 0; why = isNaN(gross) ? "חסרות שעות ברוטו" : "פחות מ-110 שעות ברוטו"; }
     return { m, val, tier, pay, why };
   });
   const perf = rows.reduce((s, r) => s + r.pay, 0);
@@ -325,16 +325,16 @@ function compute(role, late, v){
   const mentor = mentorQ * CFG.mentorPay;
   const total = base - deduction + mentor;
   const maxPerf = CFG[role].reduce((s, m) => s + m.tiers[0][1], 0);
-  const max = (isNaN(net) ? 0 : CFG.attFull * net) + maxPerf + mentor;
-  return { net, sched, done, att, attRate, attPay, eligible, resp, rows, perf, factor, deduction, mentorQ, mentor, total, max };
+  const max = (isNaN(gross) ? 0 : CFG.attFull * gross) + maxPerf + mentor;
+  return { gross, sched, done, att, attRate, attPay, eligible, resp, rows, perf, factor, deduction, mentorQ, mentor, total, max };
 }
 </script>
 
 <script>
 (() => {
   const $ = s => document.querySelector(s);
-  const IDS = ["net","sched","done","sprod","ssurv","credit","rmin","rsec","dprod","dsurv","doc","mentor"];
-  const DEMO = { net:"142", sched:"20", done:"20", sprod:"6.4", ssurv:"86", credit:"29", rmin:"6", rsec:"30", dprod:"7.2", dsurv:"86", doc:"88", mentor:"" };
+  const IDS = ["gross","sched","done","sprod","ssurv","credit","rmin","rsec","dprod","dsurv","doc","mentor"];
+  const DEMO = { gross:"150", sched:"20", done:"20", sprod:"6.4", ssurv:"86", credit:"29", rmin:"6", rsec:"30", dprod:"7.2", dsurv:"86", doc:"88", mentor:"" };
   let role = "service", late = 0, demo = false;
 
   const money = n => "₪" + n.toLocaleString("he-IL", { maximumFractionDigits: 2 });
@@ -360,20 +360,20 @@ function compute(role, late, v){
 
     $("#total").textContent = money(r.total);
     $("#mTotal").textContent = money(r.total);
-    $("#maxTxt").textContent = isNaN(r.net) ? "הזינו שעות נטו כדי לראות את המקסימום" : "מתוך מקסימום של " + money(r.max) + " לשעות שלך";
+    $("#maxTxt").textContent = isNaN(r.gross) ? "הזינו שעות ברוטו כדי לראות את המקסימום" : "מתוך מקסימום של " + money(r.max) + " לשעות שלך";
     $("#barFill").style.width = r.max > 0 ? Math.min(100, r.total / r.max * 100) + "%" : "0";
 
     let status;
     if (r.factor === 0) status = "5 איחורים ומעלה: נוכחות וביצועים מבוטלים";
     else if (r.factor < 1) status = "4 איחורים: מתקבלים 50% מהתמריץ";
-    else if (isNaN(r.net) || isNaN(r.att)) status = "השלימו שעות ונוכחות";
+    else if (isNaN(r.gross) || isNaN(r.att)) status = "השלימו שעות ונוכחות";
     else if (!r.eligible) status = "מתחת ל-110 שעות: אין תמריץ ביצועים";
     else if (r.total >= r.max - 1e-9) status = "תמריץ מלא";
     else status = "עומדים בתנאי הסף";
     $("#status").textContent = status;
 
     const lines = [];
-    const attHow = isNaN(r.att) ? "הזינו משמרות" : "נוכחות " + fmt(Math.floor(r.att * 1000) / 10) + "% · ₪" + r.attRate + " × " + (isNaN(r.net) ? 0 : fmt(r.net)) + " שעות נטו";
+    const attHow = isNaN(r.att) ? "הזינו משמרות" : "נוכחות " + fmt(Math.floor(r.att * 1000) / 10) + "% · ₪" + r.attRate + " × " + (isNaN(r.gross) ? 0 : fmt(r.gross)) + " שעות ברוטו";
     lines.push(["נוכחות", attHow, money(r.attPay)]);
     r.rows.forEach(x => {
       const how = x.pay ? "עמידה ביעד " + x.tier[0] + (x.m.unit || "") + " ומעלה" : x.why;
@@ -404,7 +404,7 @@ function compute(role, late, v){
     const tips = [];
     const add = (text, g) => tips.push([text, g]);
     if (r.factor < 1) add("בלי האיחורים החודש", gain({}, 0));
-    if (!isNaN(r.net) && !r.eligible) add("עוד " + fmt(CFG.minHours - r.net) + " שעות נטו פותחות את תמריץ הביצועים", gain({ net: CFG.minHours }));
+    if (!isNaN(r.gross) && !r.eligible) add("עוד " + fmt(CFG.minHours - r.gross) + " שעות ברוטו פותחות את תמריץ הביצועים", gain({ gross: CFG.minHours }));
     if (r.eligible) r.rows.forEach(x => {
       if (x.m.needsResp && x.tier && x.pay === 0) add("זמן מענה עד 8:00 דקות פותח את תמריץ ההספק", gain({ rmin: 8, rsec: 0 }));
       if (x.tier === x.m.tiers[0]) return;
