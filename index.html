@@ -73,6 +73,8 @@ button,input{font:inherit;color:inherit}
 .in:focus{outline:none;border-color:var(--red);background:var(--surface)}
 .in::placeholder{color:var(--muted);opacity:.5;font-weight:400}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface-2);border:1.5px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg.two{grid-template-columns:1fr 1fr}
+.tenure{display:grid;gap:5px}
 .seg button{border:0;background:transparent;border-radius:9px;padding:8px 0;font-weight:600;font-size:15px;cursor:pointer;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
 .full{grid-column:1 / -1}
@@ -162,12 +164,12 @@ button,input{font:inherit;color:inherit}
     <div class="col">
 
       <section class="card" aria-labelledby="h1a">
-        <div class="card-h"><h2 id="h1a"><span class="step">1</span>שעות ונוכחות</h2><small>תשלום לפי שעות ברוטו</small></div>
+        <div class="card-h"><h2 id="h1a"><span class="step">1</span>שעות ונוכחות</h2><small>תשלום לפי שעות נטו</small></div>
         <div class="fields">
           <div class="field" style="grid-column:1/-1">
-            <label for="gross">שעות ברוטו</label>
-            <input class="in" id="gross" inputmode="decimal" autocomplete="off">
-            <span class="hint">לתמריץ הנוכחות. תנאי סף לביצועים: 110 שעות</span>
+            <label for="net">שעות נטו</label>
+            <input class="in" id="net" inputmode="decimal" autocomplete="off">
+            <span class="hint">לתמריץ הנוכחות. תנאי סף לביצועים: 100 שעות נטו</span>
           </div>
           <div class="field">
             <label for="sched">משמרות בשיבוץ</label>
@@ -196,11 +198,18 @@ button,input{font:inherit;color:inherit}
       </section>
 
       <section class="card" aria-labelledby="h2a">
-        <div class="card-h"><h2 id="h2a"><span class="step">2</span>מדדי ביצוע</h2><small>מ-110 שעות ברוטו ומעלה</small></div>
+        <div class="card-h"><h2 id="h2a"><span class="step">2</span>מדדי ביצוע</h2><small>מ-100 שעות נטו ומעלה</small></div>
 
         <div class="metrics" data-panel="service">
+          <div class="tenure">
+            <span class="lbl" id="tenLbl">ותק (קובע את יעד ההספק)</span>
+            <div class="seg two" role="group" aria-labelledby="tenLbl" id="tenSeg">
+              <button type="button" data-v="old" aria-pressed="true">3 חודשים ומעלה</button>
+              <button type="button" data-v="new" aria-pressed="false">פחות מ-3 חודשים</button>
+            </div>
+          </div>
           <div class="metric" id="row-sprod">
-            <div><div class="m-name">הספק טלפוני</div><div class="m-tiers"><span class="chip" data-t="6">6 ומעלה · ₪100</span><span class="chip" data-t="7">7 ומעלה · ₪200</span></div></div>
+            <div><div class="m-name">הספק טלפוני</div><div class="m-tiers"><span class="chip" data-t="6" id="sLow">6 ומעלה · ₪100</span><span class="chip" data-t="7" id="sHigh">7 ומעלה · ₪200</span></div></div>
             <input class="in" id="sprod" inputmode="decimal" aria-label="הספק טלפוני" autocomplete="off">
           </div>
           <div class="metric" id="row-ssurv">
@@ -277,7 +286,8 @@ button,input{font:inherit;color:inherit}
 <script id="model">
 /* הגדרות המודל. לעדכון כאן כשהמודל משתנה */
 const CFG = {
-  minHours: 110,
+  minHours: 100,
+  newProdTiers: [[5,200],[4.1,100]],
   attFull: 3, att95: 2,
   maxRespSec: 480,
   mentorPay: 10,
@@ -300,21 +310,22 @@ function num(v){
   return isFinite(n) && n >= 0 ? n : NaN;
 }
 function compute(role, late, v){
-  const gross = num(v.gross), sched = num(v.sched), done = num(v.done);
+  const net = num(v.net), sched = num(v.sched), done = num(v.done);
   const att = sched > 0 && !isNaN(done) ? Math.min(1, done / sched) : NaN;
   const attRate = isNaN(att) ? 0 : att >= 1 - 1e-9 ? CFG.attFull : att >= 0.95 - 1e-9 ? CFG.att95 : 0;
-  const attPay = isNaN(gross) ? 0 : attRate * gross;
-  const eligible = !isNaN(gross) && gross >= CFG.minHours;
+  const attPay = isNaN(net) ? 0 : attRate * net;
+  const eligible = !isNaN(net) && net >= CFG.minHours;
+  const defs = CFG[role].map(m => m.id === "sprod" && v.newRep === "1" ? Object.assign({}, m, { tiers: CFG.newProdTiers }) : m);
   const rm = num(v.rmin), rs = num(v.rsec);
   const resp = isNaN(rm) && isNaN(rs) ? NaN : (rm || 0) * 60 + (rs || 0);
-  const rows = CFG[role].map(m => {
+  const rows = defs.map(m => {
     const val = num(v[m.id]);
     const tier = isNaN(val) ? null : m.tiers.find(t => val >= t[0] - 1e-9) || null;
     let pay = tier ? tier[1] : 0, why = "";
     if (isNaN(val)) why = "לא הוזן";
     else if (!tier) why = "מתחת ליעד";
     if (tier && m.needsResp && !(resp <= CFG.maxRespSec + 1e-9)) { pay = 0; why = isNaN(resp) ? "חסר זמן מענה" : "זמן מענה מעל 8:00"; }
-    if (!eligible) { pay = 0; why = isNaN(gross) ? "חסרות שעות ברוטו" : "פחות מ-110 שעות ברוטו"; }
+    if (!eligible) { pay = 0; why = isNaN(net) ? "חסרות שעות נטו" : "פחות מ-100 שעות נטו"; }
     return { m, val, tier, pay, why };
   });
   const perf = rows.reduce((s, r) => s + r.pay, 0);
@@ -324,22 +335,22 @@ function compute(role, late, v){
   const mentorQ = Math.floor(num(v.mentor) || 0);
   const mentor = mentorQ * CFG.mentorPay;
   const total = base - deduction + mentor;
-  const maxPerf = CFG[role].reduce((s, m) => s + m.tiers[0][1], 0);
-  const max = (isNaN(gross) ? 0 : CFG.attFull * gross) + maxPerf + mentor;
-  return { gross, sched, done, att, attRate, attPay, eligible, resp, rows, perf, factor, deduction, mentorQ, mentor, total, max };
+  const maxPerf = defs.reduce((s, m) => s + m.tiers[0][1], 0);
+  const max = (isNaN(net) ? 0 : CFG.attFull * net) + maxPerf + mentor;
+  return { net, sched, done, att, attRate, attPay, eligible, resp, rows, perf, factor, deduction, mentorQ, mentor, total, max };
 }
 </script>
 
 <script>
 (() => {
   const $ = s => document.querySelector(s);
-  const IDS = ["gross","sched","done","sprod","ssurv","credit","rmin","rsec","dprod","dsurv","doc","mentor"];
-  const DEMO = { gross:"150", sched:"20", done:"20", sprod:"6.4", ssurv:"86", credit:"29", rmin:"6", rsec:"30", dprod:"7.2", dsurv:"86", doc:"88", mentor:"" };
-  let role = "service", late = 0, demo = false;
+  const IDS = ["net","sched","done","sprod","ssurv","credit","rmin","rsec","dprod","dsurv","doc","mentor"];
+  const DEMO = { net:"140", sched:"20", done:"20", sprod:"6.4", ssurv:"86", credit:"29", rmin:"6", rsec:"30", dprod:"7.2", dsurv:"86", doc:"88", mentor:"" };
+  let role = "service", late = 0, demo = false, newRep = false;
 
   const money = n => "₪" + n.toLocaleString("he-IL", { maximumFractionDigits: 2 });
   const fmt = n => n.toLocaleString("he-IL", { maximumFractionDigits: 2 });
-  const values = () => Object.fromEntries(IDS.map(i => [i, document.getElementById(i).value]));
+  const values = () => Object.assign(Object.fromEntries(IDS.map(i => [i, document.getElementById(i).value])), { newRep: newRep ? "1" : "" });
 
   function setRole(r){
     role = r === "digital" ? "digital" : "service";
@@ -351,6 +362,10 @@ function compute(role, late, v){
     late = n;
     document.querySelectorAll("#lateSeg button").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === late)));
   }
+  function setNewRep(on){
+    newRep = !!on;
+    document.querySelectorAll("#tenSeg button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.v === "new") === newRep)));
+  }
   function fill(data){ IDS.forEach(i => document.getElementById(i).value = data[i] ?? ""); }
   function setDemo(on){ demo = on; $("#demoChip").hidden = !on; }
 
@@ -360,20 +375,20 @@ function compute(role, late, v){
 
     $("#total").textContent = money(r.total);
     $("#mTotal").textContent = money(r.total);
-    $("#maxTxt").textContent = isNaN(r.gross) ? "הזינו שעות ברוטו כדי לראות את המקסימום" : "מתוך מקסימום של " + money(r.max) + " לשעות שלך";
+    $("#maxTxt").textContent = isNaN(r.net) ? "הזינו שעות נטו כדי לראות את המקסימום" : "מתוך מקסימום של " + money(r.max) + " לשעות שלך";
     $("#barFill").style.width = r.max > 0 ? Math.min(100, r.total / r.max * 100) + "%" : "0";
 
     let status;
     if (r.factor === 0) status = "5 איחורים ומעלה: נוכחות וביצועים מבוטלים";
     else if (r.factor < 1) status = "4 איחורים: מתקבלים 50% מהתמריץ";
-    else if (isNaN(r.gross) || isNaN(r.att)) status = "השלימו שעות ונוכחות";
-    else if (!r.eligible) status = "מתחת ל-110 שעות: אין תמריץ ביצועים";
+    else if (isNaN(r.net) || isNaN(r.att)) status = "השלימו שעות ונוכחות";
+    else if (!r.eligible) status = "מתחת ל-100 שעות: אין תמריץ ביצועים";
     else if (r.total >= r.max - 1e-9) status = "תמריץ מלא";
     else status = "עומדים בתנאי הסף";
     $("#status").textContent = status;
 
     const lines = [];
-    const attHow = isNaN(r.att) ? "הזינו משמרות" : "נוכחות " + fmt(Math.floor(r.att * 1000) / 10) + "% · ₪" + r.attRate + " × " + (isNaN(r.gross) ? 0 : fmt(r.gross)) + " שעות ברוטו";
+    const attHow = isNaN(r.att) ? "הזינו משמרות" : "נוכחות " + fmt(Math.floor(r.att * 1000) / 10) + "% · ₪" + r.attRate + " × " + (isNaN(r.net) ? 0 : fmt(r.net)) + " שעות נטו";
     lines.push(["נוכחות", attHow, money(r.attPay)]);
     r.rows.forEach(x => {
       const how = x.pay ? "עמידה ביעד " + x.tier[0] + (x.m.unit || "") + " ומעלה" : x.why;
@@ -386,6 +401,9 @@ function compute(role, late, v){
     document.querySelectorAll("#ladder .rung").forEach(el => el.classList.toggle("on", !isNaN(r.att) && Number(el.dataset.r) === r.attRate));
 
     r.rows.forEach(x => {
+      if (x.m.id === "sprod") [["#sHigh", x.m.tiers[0]], ["#sLow", x.m.tiers[1]]].forEach(([sel, t]) => {
+        const c = $(sel); c.dataset.t = t[0]; c.textContent = t[0] + " ומעלה · ₪" + t[1];
+      });
       const row = document.getElementById("row-" + x.m.id);
       row.classList.toggle("hit", x.pay > 0);
       row.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", !!x.tier && Number(c.dataset.t) === x.tier[0]));
@@ -404,7 +422,7 @@ function compute(role, late, v){
     const tips = [];
     const add = (text, g) => tips.push([text, g]);
     if (r.factor < 1) add("בלי האיחורים החודש", gain({}, 0));
-    if (!isNaN(r.gross) && !r.eligible) add("עוד " + fmt(CFG.minHours - r.gross) + " שעות ברוטו פותחות את תמריץ הביצועים", gain({ gross: CFG.minHours }));
+    if (!isNaN(r.net) && !r.eligible) add("עוד " + fmt(CFG.minHours - r.net) + " שעות נטו פותחות את תמריץ הביצועים", gain({ net: CFG.minHours }));
     if (r.eligible) r.rows.forEach(x => {
       if (x.m.needsResp && x.tier && x.pay === 0) add("זמן מענה עד 8:00 דקות פותח את תמריץ ההספק", gain({ rmin: 8, rsec: 0 }));
       if (x.tier === x.m.tiers[0]) return;
@@ -434,14 +452,15 @@ function compute(role, late, v){
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.role) setRole(b.dataset.role);
     else if (b.parentElement.id === "lateSeg") { setLate(Number(b.dataset.v)); setDemo(false); }
+    else if (b.parentElement.id === "tenSeg") { setNewRep(b.dataset.v === "new"); setDemo(false); }
     else if (b.dataset.d) { const inp = $("#mentor"); inp.value = Math.max(0, Math.floor(num(inp.value) || 0) + Number(b.dataset.d)) || ""; setDemo(false); }
-    else if (b.id === "btnDemo") { fill(DEMO); setLate(0); setDemo(true); }
-    else if (b.id === "btnClear") { fill({}); setLate(0); setDemo(false); }
+    else if (b.id === "btnDemo") { fill(DEMO); setLate(0); setNewRep(false); setDemo(true); }
+    else if (b.id === "btnClear") { fill({}); setLate(0); setNewRep(false); setDemo(false); }
     render();
   });
 
   function start(d){
-    if (d && d.v) { fill(d.v); setRole(d.role); setLate(d.late); setDemo(d.demo); }
+    if (d && d.v) { fill(d.v); setNewRep(d.v.newRep === "1"); setRole(d.role); setLate(d.late); setDemo(d.demo); }
     else {
       let saved = "service";
       try { saved = localStorage.getItem("shufersal-role") || "service"; } catch (e) {}
